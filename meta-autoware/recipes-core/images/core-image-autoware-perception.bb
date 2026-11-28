@@ -1,7 +1,7 @@
 require ${COREBASE}/meta/recipes-core/images/core-image-minimal.bb
 
-SUMMARY = "Autoware image with perception (needs a GPU BSP)"
-DESCRIPTION = "${SUMMARY}. Perception is empty unless DISTRO_FEATURES contains cuda."
+SUMMARY = "Autoware image with perception"
+DESCRIPTION = "${SUMMARY}. On AUTOWARE_AI_BACKEND = cpu the learned nodes install only their launch files."
 LICENSE = "MIT"
 
 inherit ros_distro_${ROS_DISTRO}

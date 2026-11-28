@@ -1,12 +1,21 @@
-# Empty unless a GPU BSP sets DISTRO_FEATURES:cuda; its packages are not synced into
-# generated-recipes/ yet
-DESCRIPTION = "Autoware perception, opt-in via DISTRO_FEATURES:cuda"
+# Perception and the diffusion planner, on any machine. With AUTOWARE_AI_BACKEND = "cpu"
+# the rule-based nodes work and the learned ones install only their launch files, as in
+# upstream's CPU image.
+DESCRIPTION = "Autoware perception"
 LICENSE = "Apache-2.0"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
 inherit packagegroup
 
 PACKAGES = "${PN}"
-ALLOW_EMPTY:${PN} = "1"
 
-RDEPENDS:${PN} += "${@bb.utils.contains('DISTRO_FEATURES', 'cuda', 'autoware-perception-launch autoware-diffusion-planner', '', d)}"
+RDEPENDS:${PN} += "autoware-perception-launch autoware-diffusion-planner"
+
+# Not started by perception_launch, but in upstream's images
+RDEPENDS:${PN} += " \
+    autoware-calibration-status-classifier \
+    autoware-camera-streampetr \
+    autoware-lidar-frnet \
+    autoware-tensorrt-bevformer \
+    autoware-tensorrt-vad \
+"
