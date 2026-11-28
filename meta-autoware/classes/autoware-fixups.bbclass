@@ -1,6 +1,5 @@
 # Fixes for upstream package.xml/CMake bugs in mash-generated recipes, applied by
 # content where possible so new packages of the same shape need no new file.
-# Root causes are documented in FINDINGS.md.
 
 python() {
     import os
@@ -113,6 +112,8 @@ python() {
             d.getVar('AUTOWARE_LAYER_DIR') or '',
             'lanelet2-mrt-cmake-modules-chain.list',
         )
+        # otherwise the parse cache keeps the old list after a regeneration
+        bb.parse.mark_dependency(d, chain_list_path)
         try:
             with open(chain_list_path) as f:
                 lanelet2_chain = {
