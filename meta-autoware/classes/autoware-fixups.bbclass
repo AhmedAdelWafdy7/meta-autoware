@@ -167,6 +167,20 @@ python() {
     if 'range-v3' in current:
         d.setVar(rdep_key, ' '.join(v for v in current if v != 'range-v3'))
 
+    # mash leaves rosdep keys with no OE mapping as they are (libexpected-dev); meta-ros
+    # records the recipe for each in ROS_UNRESOLVED_DEP-<key>, or a placeholder of that
+    # same name when it has none
+    def unresolved_to_recipe(v):
+        recipe = d.getVar('ROS_UNRESOLVED_DEP-' + v)
+        return recipe if recipe and not recipe.startswith('ROS_UNRESOLVED_DEP-') else v
+
+    if is_mash_generated:
+        for key in ('DEPENDS', rdep_key):
+            current = (d.getVar(key) or '').split()
+            mapped = [unresolved_to_recipe(v) for v in current]
+            if mapped != current:
+                d.setVar(key, ' '.join(mapped))
+
     def strip_deps(names):
         for key in ('DEPENDS', rdep_key):
             current = (d.getVar(key) or '').split()
