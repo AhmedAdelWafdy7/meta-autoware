@@ -65,8 +65,6 @@ MISSING_OE_RECIPE_CHAIN_NAMES = {
     # cpprest: archived upstream, uses asio io_service, which Boost 1.87 removed; the sensor
     # driver launch only starts it with launch_driver:=true
     "autoware-velodyne-monitor",
-    # autoware-shape-estimation (CUDA, excluded)
-    "autoware-euclidean-cluster", "autoware-detection-by-tracker",
     # rviz2, qtbase
     "autoware-core", "autoware-elevation-map-loader",
     # usb-cam
@@ -98,9 +96,19 @@ VEHICLE_SENSOR_KIT_NAMES = {
 }
 
 # Perception packages that build on CPU once the class strips their CUDA dependencies.
-# Out of the production groups until perception comes with the ai distro feature.
+# Out of the production groups; packagegroup-autoware-perception installs them.
 PERCEPTION_NAMES = {
     "autoware-detected-object-validation", "autoware-raindrop-cluster-filter",
+    # lidar clustering; nothing in core-image-autoware starts them
+    "autoware-euclidean-cluster", "autoware-detection-by-tracker",
+    # in upstream's CPU image too; without CUDA most install only their launch files
+    "autoware-bevfusion", "autoware-bytetrack", "autoware-calibration-status-classifier",
+    "autoware-camera-streampetr", "autoware-cuda-dependency-meta", "autoware-diffusion-planner",
+    "autoware-image-projection-based-fusion", "autoware-lidar-apollo-instance-segmentation",
+    "autoware-lidar-centerpoint", "autoware-lidar-frnet", "autoware-lidar-transfusion",
+    "autoware-ptv3", "autoware-shape-estimation", "autoware-simpl-prediction",
+    "autoware-tensorrt-bevformer", "autoware-tensorrt-vad", "autoware-traffic-light-classifier",
+    "autoware-traffic-light-fine-detector",
 }
 
 # Tests, test helpers and samples; anything a production package needs from them still
@@ -143,7 +151,7 @@ PLANNING_SIMULATOR_DEMO_NAMES = {
     "autoware-control-launch",
     # starts the whole stack, simulators included
     "autoware-launch",
-    # perception, with its CUDA dependencies stripped; the demo starts them
+    # autoware_launch needs them; planning_simulator.launch.xml turns perception off
     "autoware-perception-launch",
     "autoware-perception-config",
     "autoware-probabilistic-occupancy-grid-map",
@@ -161,8 +169,8 @@ RULES = [
         "sampler-common", "boundary-departure", "surround-obstacle", "collision-detector",
         "collision-checker", "lane-change", "lane-departure", "remaining-distance",
         "spheric-collision",
-        # tracking, fusion and traffic-light decision logic (CPU only); no non-CUDA
-        # perception group exists, so they live here
+        # tracking, fusion and traffic-light decision logic (CPU only), here since before the
+        # perception group had packages
         "multi-object-tracker", "object-merger", "object-sorter",
         "detected-object-validation", "detected-object-feature-remover",
         "detection-by-tracker", "tracking-object-merger", "simple-object-merger",

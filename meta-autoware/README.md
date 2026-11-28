@@ -38,7 +38,7 @@ Nothing else needs configuring. The layer turns on its own `autoware-fixups` cla
 | `core-image-autoware-minimal` | system, vehicle and control |
 | `core-image-autoware` | the minimal image plus sensing, localization, planning and map |
 | `core-image-autoware-dev` | `core-image-autoware` plus simulation and developer tools; not for production |
-| `core-image-autoware-perception` | `packagegroup-autoware-core` plus perception; perception is empty unless `DISTRO_FEATURES` has `cuda` |
+| `core-image-autoware-perception` | `packagegroup-autoware-core` plus perception; see [Perception](#perception) |
 
 The demo image, `core-image-autoware-demo`, is in the `meta-autoware-apps` layer.
 
@@ -47,6 +47,16 @@ image from the `packagegroup-autoware-*` groups.
 
 `AUTOWARE_SYSTEM_MONITOR_PLATFORM` picks the CPU monitor in `autoware-system-monitor`. Set it
 to `raspi` or `tegra`, or leave it empty for generic arm. It does nothing on x86-64.
+
+## Perception
+
+Perception builds on any machine. `AUTOWARE_AI_BACKEND` picks how its learned nodes run:
+
+- `cpu`, the default. The packages listed in `AUTOWARE_CUDA_REQUIRED` are not built, and
+  their dependants drop them, as in upstream's CPU image. The rule-based nodes (euclidean
+  cluster, shape estimation, detection by tracker, bytetrack, ROI fusion, the HSV traffic
+  light classifier) work; the learned nodes install only their launch files.
+- `tensorrt`, not available yet. Any value other than `cpu` stops the build.
 
 ## NVIDIA Jetson
 
