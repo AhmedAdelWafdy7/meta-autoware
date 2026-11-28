@@ -4,6 +4,8 @@
   ros-image-core       demo_nodes_cpp talker and demo_nodes_py listener exchange messages
   core-image-autoware  autoware_simple_pure_pursuit starts and publishes its control topic
   --acados             also autoware_path_optimizer, whose acados solver is generated at build time
+  core-image-autoware-perception
+                       also autoware_euclidean_cluster turns a test point cloud into a cluster
 
 Run from the repo root after the image is built:
     tools/boot-test.py qemuarm64
@@ -13,6 +15,7 @@ Exits 0 and prints PASS on success, non-zero and prints FAIL otherwise.
 """
 import argparse
 import re
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -113,19 +116,30 @@ def check_talker_listener(child):
     return None
 
 
-def check_node(child, command, tag, node, topic):
-    """Start a node, check it registers and advertises topic."""
+# the guest shell wraps commands in OSC 3008 and cursor sequences
+ESCAPES = re.compile(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b\[[0-9;?]*[A-Za-z]|\x1b[78]")
+
+
+def lines(output):
+    return {line.strip() for line in ESCAPES.sub("", output).splitlines()}
+
+
+def check_node(child, command, tag, node, topic, exercise=None):
+    """Start a node, check it registers and advertises topic, then run exercise(child)."""
     run(child, ". /opt/ros/jazzy/setup.sh")
     pid = start_background(child, f". /opt/ros/jazzy/setup.sh; {command}", tag)
     wait_for(child, f"ros2 node list 2>/dev/null | grep -q '^{node}$'", WAIT_TIMEOUT)
     nodes = run(child, "ros2 node list")
     topics = run(child, "ros2 topic list")
+    error = None
+    if node not in lines(nodes):
+        error = f"node {node} not running."
+    elif topic not in lines(topics):
+        error = f"{topic} topic missing. Topics:\n{topics}"
+    elif exercise:
+        error = exercise(child)
     log = run(child, f"kill {pid}; cat /tmp/{tag}.log")
-    if node not in nodes:
-        return f"node {node} not running. Node log:\n{log}"
-    if topic not in topics:
-        return f"{topic} topic missing. Topics:\n{topics}"
-    return None
+    return f"{error} Node log:\n{log}" if error else None
 
 
 def check_autoware_node(child):
@@ -146,9 +160,45 @@ def check_path_optimizer(child):
     )
 
 
+def cluster_cloud():
+    """PointCloud2 YAML: 12 points 0.1 m apart, one cluster at the node's default params."""
+    data = b"".join(struct.pack("<3f", 5.0 + 0.1 * i, 0.0, 0.0) for i in range(12))
+    fields = ", ".join(
+        f"{{name: {n}, offset: {4 * i}, datatype: 7, count: 1}}" for i, n in enumerate("xyz"))
+    return (
+        f"{{header: {{frame_id: base_link}}, height: 1, width: 12, fields: [{fields}], "
+        f"is_bigendian: false, point_step: 12, row_step: 144, data: {list(data)}, is_dense: true}}"
+    )
+
+
+def check_clusters(child):
+    start_background(child, "ros2 topic echo --once /output", "CLUSTERS")
+    start_background(
+        child, f'ros2 topic pub -t 5 -r 1 /input sensor_msgs/msg/PointCloud2 "{cluster_cloud()}"', "CLOUD")
+    wait_for(child, "grep -q 'cluster:' /tmp/CLUSTERS.log", WAIT_TIMEOUT)
+    output = run(child, "cat /tmp/CLUSTERS.log")
+    if "cluster:" not in output:
+        return f"no cluster on /output for the test cloud:\n{output}"
+    return None
+
+
+def check_perception_node(child):
+    # one of the perception nodes that has real CPU code without CUDA
+    error = check_autoware_node(child)
+    if error:
+        return error
+    return check_node(
+        child,
+        "ros2 run autoware_euclidean_cluster euclidean_cluster_node "
+        f"--ros-args --params-file {ROS_SHARE}/autoware_euclidean_cluster/config/euclidean_cluster.param.yaml",
+        "CLUSTER", "/euclidean_cluster_node", "/output", check_clusters,
+    )
+
+
 CHECKS = {
     "ros-image-core": (check_talker_listener, "512"),
     "core-image-autoware": (check_autoware_node, "4096"),
+    "core-image-autoware-perception": (check_perception_node, "4096"),
 }
 
 
