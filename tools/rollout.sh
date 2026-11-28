@@ -101,15 +101,12 @@ oe_recipe_names = {
 if not oe_recipe_names:
     sys.exit(f"error: no OE recipes under {layers_dir}; run 'kas checkout kas/autoware.yml' first")
 
-# CUDA/TensorRT packages whose dependency is CMake-only, invisible to the taxonomy
-CUDA_NAME_RE = re.compile(r"cuda|tensorrt|nvidia|bevdet", re.IGNORECASE)
-
-# Packages whose only CUDA dependencies the class strips without the cuda distro feature;
-# they build on CPU, so they stay in scope. Read from the class so the two cannot disagree.
-cuda_only_block = re.search(r"cuda_only_deps = \{(.*?)\n    \}", fixups_class.read_text(), re.DOTALL)
-if not cuda_only_block:
-    sys.exit(f"error: no cuda_only_deps in {fixups_class}")
-cuda_optional = set(re.findall(r"^\s+'([a-z0-9-]+)':", cuda_only_block.group(1), re.MULTILINE))
+# Packages that need CUDA and TensorRT. Other packages that depend on them build on CPU, as
+# in upstream's CPU image. Read from the class so the two cannot disagree.
+cuda_required_block = re.search(r'^AUTOWARE_CUDA_REQUIRED \??= "(.*?)"', fixups_class.read_text(), re.DOTALL | re.MULTILINE)
+if not cuda_required_block:
+    sys.exit(f"error: no AUTOWARE_CUDA_REQUIRED in {fixups_class}")
+cuda_required = set(re.findall(r"[a-z0-9-]+", cuda_required_block.group(1)))
 
 # LICENSE still the upstream "TODO" placeholder; not ours to fill in
 LICENSE_TODO_RE = re.compile(r'^LICENSE\s*=\s*"TODO', re.MULTILINE)
@@ -119,6 +116,11 @@ category_by_name = {}
 for cat, entries in taxonomy["categories"].items():
     for entry in entries:
         category_by_name[entry["name"]] = cat
+# Workspace packages that depend on a CUDA package, as opposed to an unresolved external key
+cuda_dependents = {
+    e["name"] for e in taxonomy["categories"]["cuda_or_proprietary_dep"]
+    if e.get("source") == "recipe_content_scan"
+}
 
 in_scope = []
 skipped = []  # [{"name":..., "category":..., "reason":...}, ...] -- never a silent drop
@@ -131,13 +133,13 @@ for bb_dir in sorted((results_dir / "build_mash").glob("*")):
     license_todo = bb_files and LICENSE_TODO_RE.search(bb_files[0].read_text(errors="replace"))
 
     category = category_by_name.get(pn) or category_by_name.get(ros_bpn)
-    if category == "cuda_or_proprietary_dep" and pn in cuda_optional:
+    if pn in cuda_required:
+        skipped.append({"name": pn, "category": "cuda_or_proprietary_dep", "reason": "needs CUDA and TensorRT; no tensorrt backend yet"})
+        continue
+    if category == "cuda_or_proprietary_dep" and (pn in cuda_dependents or ros_bpn in cuda_dependents):
         category = None
     if category:
         skipped.append({"name": pn, "category": category, "reason": f"mash failure taxonomy: {category}"})
-        continue
-    if CUDA_NAME_RE.search(pn):
-        skipped.append({"name": pn, "category": "cuda_or_proprietary_dep", "reason": "CUDA, TensorRT or NVIDIA in the package name; no CUDA backend yet"})
         continue
     if pn in oe_recipe_names:
         skipped.append({"name": pn, "category": "shadows_oe_recipe", "reason": "same name as an openembedded-core/meta-openembedded recipe; that one is used instead"})

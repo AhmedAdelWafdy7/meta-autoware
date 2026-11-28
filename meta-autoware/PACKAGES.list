@@ -50,9 +50,13 @@ autoware-behavior-velocity-template-module
 autoware-behavior-velocity-traffic-light-module
 autoware-behavior-velocity-virtual-traffic-light-module
 autoware-behavior-velocity-walkway-module
+autoware-bevfusion
 autoware-bezier-sampler
 autoware-bluetooth-monitor
 autoware-boundary-departure-checker
+autoware-bytetrack
+autoware-calibration-status-classifier
+autoware-camera-streampetr
 autoware-carla-interface
 autoware-cluster-merger
 autoware-cmake
@@ -90,6 +94,7 @@ autoware-core-vehicle
 autoware-costmap-generator
 autoware-crop-box-filter
 autoware-crosswalk-traffic-light-estimator
+autoware-cuda-dependency-meta
 autoware-default-adapi
 autoware-default-adapi-universe
 autoware-deprecated-boundary-departure-checker
@@ -100,6 +105,7 @@ autoware-diagnostic-graph-aggregator
 autoware-diagnostic-graph-merger
 autoware-diagnostic-graph-test-examples
 autoware-diagnostic-graph-utils
+autoware-diffusion-planner
 autoware-downsample-filters
 autoware-driving-mode-manager
 autoware-dummy-diag-publisher
@@ -135,6 +141,7 @@ autoware-hazard-lights-selector
 autoware-hazard-status-converter
 autoware-image-diagnostics
 autoware-image-object-locator
+autoware-image-projection-based-fusion
 autoware-image-transport-decompressor
 autoware-imu-corrector
 autoware-in-lane-mrm-planner
@@ -157,7 +164,11 @@ autoware-lanelet2-map-visualizer
 autoware-lanelet2-utils
 autoware-launch
 autoware-learning-based-vehicle-model
+autoware-lidar-apollo-instance-segmentation
+autoware-lidar-centerpoint
+autoware-lidar-frnet
 autoware-lidar-marker-localizer
+autoware-lidar-transfusion
 autoware-lint-common
 autoware-localization-config
 autoware-localization-error-monitor
@@ -254,6 +265,7 @@ autoware-predicted-path-checker
 autoware-predicted-path-postprocessor
 autoware-probabilistic-occupancy-grid-map
 autoware-processing-time-checker
+autoware-ptv3
 autoware-pure-pursuit
 autoware-pyplot
 autoware-qos-utils
@@ -284,8 +296,10 @@ autoware-scenario-simulator-v2-adapter
 autoware-sensing-launch
 autoware-sensing-msgs
 autoware-sensor-driver-launch
+autoware-shape-estimation
 autoware-shift-decider
 autoware-signal-processing
+autoware-simpl-prediction
 autoware-simple-object-merger
 autoware-simple-planning-simulator
 autoware-simple-pure-pursuit
@@ -301,6 +315,8 @@ autoware-system-design-examples
 autoware-system-designer
 autoware-system-monitor
 autoware-system-msgs
+autoware-tensorrt-bevformer
+autoware-tensorrt-vad
 autoware-test-node
 autoware-test-utils
 autoware-testing
@@ -311,7 +327,9 @@ autoware-topic-text-overlay-rviz-plugin
 autoware-tracking-object-merger
 autoware-traffic-light-arbiter
 autoware-traffic-light-category-merger
+autoware-traffic-light-classifier
 autoware-traffic-light-compliance-checker
+autoware-traffic-light-fine-detector
 autoware-traffic-light-map-based-detector
 autoware-traffic-light-multi-camera-fusion
 autoware-traffic-light-occlusion-predictor

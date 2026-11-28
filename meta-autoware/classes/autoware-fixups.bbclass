@@ -1,6 +1,39 @@
 # Fixes for upstream package.xml/CMake bugs in mash-generated recipes, applied by
 # content where possible so new packages of the same shape need no new file.
 
+# Inference backend of the perception and AI packages. Only cpu exists so far; every
+# package builds on it except AUTOWARE_CUDA_REQUIRED.
+AUTOWARE_AI_BACKEND ??= "cpu"
+AUTOWARE_AI_BACKENDS = "cpu"
+
+# Need CUDA and TensorRT. Upstream's CUDA image has them and its CPU image does not, except
+# tensorrt-plugins, which neither has. tensorrt-cmake-module only finds TensorRT, and
+# meta-ros builds no -native of it. ?= because this class is INHERITed after local.conf.
+AUTOWARE_CUDA_REQUIRED ?= " \
+    autoware-cuda-pointcloud-preprocessor \
+    autoware-cuda-utils \
+    autoware-ground-segmentation-cuda \
+    autoware-tensorrt-bevdet \
+    autoware-tensorrt-classifier \
+    autoware-tensorrt-common \
+    autoware-tensorrt-plugins \
+    autoware-tensorrt-yolox \
+    autoware-traffic-light-pipeline \
+    bevdet-vendor \
+    cuda-blackboard \
+    tensorrt-cmake-module \
+"
+
+# a typo or a backend that does not exist yet would otherwise fall back to cpu silently
+addhandler autoware_ai_backend_check
+autoware_ai_backend_check[eventmask] = "bb.event.ConfigParsed"
+python autoware_ai_backend_check() {
+    backend = e.data.getVar('AUTOWARE_AI_BACKEND')
+    known = (e.data.getVar('AUTOWARE_AI_BACKENDS') or '').split()
+    if backend not in known:
+        bb.fatal('AUTOWARE_AI_BACKEND = "%s": known backends are %s' % (backend, ', '.join(known)))
+}
+
 python() {
     import os
     import re
@@ -138,6 +171,10 @@ python() {
         'autoware-planning-validator-intersection-collision-checker': 'magic-enum',
         # src/test_utils.cpp is part of the main library
         'autoware-behavior-velocity-planner': 'autoware-planning-test-manager',
+        # CMakeLists.txt find_package()s it; package.xml has only ament_cmake_auto
+        'autoware-diffusion-planner': 'autoware-cmake-native',
+        'autoware-lidar-apollo-instance-segmentation': 'autoware-cmake-native',
+        'autoware-camera-streampetr': 'autoware-cmake-native',
     }
     if pn in missing_plain_deps and missing_plain_deps[pn] not in depends.split():
         d.appendVar('DEPENDS', ' %s' % missing_plain_deps[pn])
@@ -188,34 +225,17 @@ python() {
             if len(kept) != len(current):
                 d.setVar(key, ' '.join(kept))
 
-    # Dependencies on excluded CUDA packages, kept when a BSP sets DISTRO_FEATURES:cuda
-    cuda_only_deps = {
-        'autoware-planning-launch': ['autoware-diffusion-planner'],
-        'autoware-perception-launch': [
-            'autoware-bevfusion', 'autoware-bytetrack', 'autoware-cuda-pointcloud-preprocessor',
-            'autoware-ground-segmentation-cuda',
-            'autoware-image-projection-based-fusion', 'autoware-lidar-apollo-instance-segmentation',
-            'autoware-lidar-centerpoint', 'autoware-lidar-transfusion', 'autoware-ptv3',
-            'autoware-shape-estimation', 'autoware-simpl-prediction', 'autoware-tensorrt-bevdet',
-            'autoware-tensorrt-yolox', 'autoware-traffic-light-classifier',
-            'autoware-traffic-light-fine-detector',
-        ],
-        'autoware-sensing-launch': ['autoware-cuda-pointcloud-preprocessor'],
-        'autoware-probabilistic-occupancy-grid-map': [
-            'autoware-cuda-dependency-meta', 'autoware-cuda-utils',
-        ],
-    }
-    if pn in cuda_only_deps and not bb.utils.contains('DISTRO_FEATURES', 'cuda', True, False, d):
-        strip_deps(cuda_only_deps[pn])
+    # Without the tensorrt backend, drop dependencies on the CUDA-only packages. Upstream's
+    # CPU image builds the rest the same way: ament_auto_find_build_dependencies does not
+    # fail on a missing package, and their CMake falls back to the CPU branch.
+    if d.getVar('AUTOWARE_AI_BACKEND') != 'tensorrt':
+        cuda_required = (d.getVar('AUTOWARE_CUDA_REQUIRED') or '').split()
+        strip_deps(cuda_required + [p + '-native' for p in cuda_required])
 
     # Runtime-only dependencies that cannot be built here (cpprest does not build with
     # Boost 1.87+; no Qt) and that the simulators do not start
     unbuildable_rdepends = {
-        # euclidean cluster and detection by tracker need the CUDA-only shape estimation
-        'autoware-perception-launch': [
-            'autoware-euclidean-cluster', 'autoware-detection-by-tracker',
-            'autoware-elevation-map-loader',
-        ],
+        'autoware-perception-launch': ['autoware-elevation-map-loader'],
         'tier4-simulator-launch': ['autoware-elevation-map-loader'],
         'autoware-launch': ['rviz2', 'autoware-elevation-map-loader'],
         'autoware-dummy-diag-publisher': ['rqt-reconfigure', 'rqt-robot-monitor', 'rqt-runtime-monitor'],
