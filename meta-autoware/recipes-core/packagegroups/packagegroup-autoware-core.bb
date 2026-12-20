@@ -19,3 +19,6 @@ RDEPENDS:${PN} += "\
     packagegroup-autoware-map \
     packagegroup-autoware-sensing \
 "
+
+# Transport plugins that upstream's images install; no package.xml declares them
+RDEPENDS:${PN} += "image-transport-plugins point-cloud-transport"
