@@ -5,7 +5,8 @@
   core-image-autoware  autoware_simple_pure_pursuit starts and publishes its control topic
   --acados             also autoware_path_optimizer, whose acados solver is generated at build time
   core-image-autoware-perception
-                       also autoware_euclidean_cluster turns a test point cloud into a cluster
+                       also autoware_euclidean_cluster turns a test point cloud into a cluster,
+                       and autoware_launch's perception component starts clustering, not CenterPoint
 
 Run from the repo root after the image is built:
     tools/boot-test.py qemuarm64
@@ -182,17 +183,42 @@ def check_clusters(child):
     return None
 
 
+def check_perception_launch(child):
+    """Start autoware_launch's perception component with its defaults."""
+    # no map server here, and the compare-map filter would block the container waiting for one
+    pid = start_background(
+        child,
+        ". /opt/ros/jazzy/setup.sh; ros2 launch autoware_launch component_perception.launch.xml "
+        "launch_pointcloud_container:=true pointcloud_container_name:=pointcloud_container "
+        "use_pointcloud_map:=false",
+        "PERCEPTION",
+    )
+    # match under /perception/, since the standalone node of the earlier check may still be
+    # listed; the whole pipeline loads into one container, which takes minutes under QEMU
+    wait_for(child, "ros2 node list 2>/dev/null | grep -q '^/perception/.*euclidean_cluster'", 3 * WAIT_TIMEOUT)
+    # time for a node that fails on start-up to die
+    nodes = run(child, "sleep 20; ros2 node list")
+    log = run(child, f"kill -INT {pid}; sleep 10; cat /tmp/PERCEPTION.log")
+    perception = [n for n in lines(nodes) if n.startswith("/perception/")]
+    missing = [name for name in ("euclidean_cluster", "multi_object_tracker", "map_based_prediction",
+                                 "occupancy_grid_map_node") if not any(name in n for n in perception)]
+    if missing:
+        return f"missing {', '.join(missing)}. Nodes:\n{nodes}\nLaunch log:\n{log}"
+    # a component whose plugin was not built fails to load and the launch carries on
+    if "centerpoint" in nodes or "process has died" in log or "Failed to load node" in log:
+        return f"a node needing TensorRT started, a process died or a component did not load. Launch log:\n{log}"
+    return None
+
+
 def check_perception_node(child):
     # one of the perception nodes that has real CPU code without CUDA
-    error = check_autoware_node(child)
-    if error:
-        return error
-    return check_node(
+    error = check_autoware_node(child) or check_node(
         child,
         "ros2 run autoware_euclidean_cluster euclidean_cluster_node "
         f"--ros-args --params-file {ROS_SHARE}/autoware_euclidean_cluster/config/euclidean_cluster.param.yaml",
         "CLUSTER", "/euclidean_cluster_node", "/output", check_clusters,
     )
+    return error or check_perception_launch(child)
 
 
 CHECKS = {

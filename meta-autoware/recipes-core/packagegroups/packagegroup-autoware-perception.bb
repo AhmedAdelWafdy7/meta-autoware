@@ -11,6 +11,9 @@ PACKAGES = "${PN}"
 
 RDEPENDS:${PN} += "autoware-perception-launch autoware-diffusion-planner"
 
+# autoware_launch's component_perception.launch.xml, and the vehicle_model it defaults to
+RDEPENDS:${PN} += "autoware-launch sample-vehicle-description"
+
 # Not started by perception_launch, but in upstream's images
 RDEPENDS:${PN} += " \
     autoware-calibration-status-classifier \
