@@ -19,6 +19,7 @@ RDEPENDS:${PN} += "\
     autoware-cmake \
     autoware-component-interface-admission \
     autoware-component-interface-utils \
+    autoware-core \
     autoware-core-api \
     autoware-core-perception \
     autoware-default-adapi \
