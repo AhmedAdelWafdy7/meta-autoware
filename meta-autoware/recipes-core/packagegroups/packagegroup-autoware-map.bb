@@ -11,6 +11,7 @@ ALLOW_EMPTY:${PN} = "1"
 RDEPENDS:${PN} += "\
     autoware-compare-map-segmentation \
     autoware-core-map \
+    autoware-elevation-map-loader \
     autoware-grid-map-utils \
     autoware-lanelet2-extension \
     autoware-lanelet2-extension-python \

@@ -65,10 +65,6 @@ MISSING_OE_RECIPE_CHAIN_NAMES = {
     # cpprest: archived upstream, uses asio io_service, which Boost 1.87 removed; the sensor
     # driver launch only starts it with launch_driver:=true
     "autoware-velodyne-monitor",
-    # rviz2, qtbase
-    "autoware-core", "autoware-elevation-map-loader",
-    # usb-cam
-    "awsim-labs-sensor-kit-launch", "awsim-sensor-kit-launch", "single-lidar-sensor-kit-launch",
 }
 
 # Build only with an overlay or licence flag; written as conditional RDEPENDS of their group
@@ -91,6 +87,7 @@ VEHICLE_SENSOR_KIT_NAMES = {
     "awsim-labs-vehicle-launch", "awsim-labs-sensor-kit-description",
     "awsim-sensor-kit-description", "common-awsim-labs-sensor-launch",
     "carla-sensor-kit-description", "carla-sensor-kit-launch",
+    "awsim-sensor-kit-launch", "awsim-labs-sensor-kit-launch", "single-lidar-sensor-kit-launch",
     # RDEPENDS on autoware-sample-sensor-kit-description
     "single-lidar-sensor-kit-description",
 }

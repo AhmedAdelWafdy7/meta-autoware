@@ -161,6 +161,8 @@ python() {
     # Headers used but never declared in package.xml
     missing_plain_deps = {
         'autoware-control-validator': 'angles',
+        # Jazzy moved the sqlite statement wrapper here; package.xml lists only rosbag2_storage_default_plugins
+        'autoware-elevation-map-loader': 'rosbag2-storage-sqlite3',
         'autoware-fake-test-node': 'gtest-vendor',
         'autoware-planning-test-manager': 'gtest-vendor',
         # otherwise falls back to the host's /usr/include/SDL2
@@ -235,14 +237,18 @@ python() {
     # Runtime-only dependencies that cannot be built here (cpprest does not build with
     # Boost 1.87+; no Qt) and that the simulators do not start
     unbuildable_rdepends = {
-        'autoware-perception-launch': ['autoware-elevation-map-loader'],
-        'tier4-simulator-launch': ['autoware-elevation-map-loader'],
-        'autoware-launch': ['rviz2', 'autoware-elevation-map-loader'],
+        'autoware-launch': ['rviz2'],
+        'autoware-core': ['rviz2'],
+        'autoware-elevation-map-loader': ['grid-map-rviz-plugin'],
         'autoware-dummy-diag-publisher': ['rqt-reconfigure', 'rqt-robot-monitor', 'rqt-runtime-monitor'],
         # the velodyne monitor needs cpprest; it only runs with launch_driver:=true
         'autoware-sensor-driver-launch': ['autoware-velodyne-monitor'],
-        # ublox_gps needs the asio io_service that asio 1.33 removed; both run with launch_driver:=true only
+        # meta-ros skips usb_cam, whose ffmpeg needs the commercial licence flag; ublox_gps needs the
+        # asio io_service that asio 1.33 removed. Both run with launch_driver:=true only
         'sample-sensor-kit-launch': ['usb-cam', 'ublox-gps'],
+        'single-lidar-sensor-kit-launch': ['usb-cam', 'ublox-gps'],
+        'awsim-sensor-kit-launch': ['usb-cam', 'ublox-gps'],
+        'awsim-labs-sensor-kit-launch': ['usb-cam', 'ublox-gps'],
     }
     # the path optimizer and trajectory modifier need t_renderer for acados code generation,
     # which has no licence (recipes-support/acados/t-renderer-native_*.bb)
